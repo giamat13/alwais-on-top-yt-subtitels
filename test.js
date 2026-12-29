@@ -3,27 +3,48 @@ const assert = require('assert');
 const el = () => ({
   style: {},
   children: [],
-  attributes: {},
+  offsetWidth: 144,
+  offsetHeight: 44,
   writes: 0,
   append(c) { this.children.push(c); },
-  setAttribute(name, value) { this.attributes[name] = value; },
+  getBoundingClientRect() {
+    return {
+      left: parseFloat(this.style.left ?? '640'),
+      top: parseFloat(this.style.top ?? '540'),
+    };
+  },
+  setPointerCapture() {},
   set textContent(value) { this.value = value; this.writes++; },
   get textContent() { return this.value; },
 });
 const page = el(), pipBody = el();
-let lines = [{ textContent: 'שלום' }, { textContent: 'world' }], notify, closed, off;
-let timer = null, timerId = 0, requests = 0;
+let lines = [{ textContent: 'שלום' }, { textContent: 'world' }], notify, onClose, off;
+let timer = null, timerId = 0, requests = 0, focuses = 0, activeWindow;
+const storage = new Map();
+const windowEvents = {};
+global.window = {
+  innerWidth: 800,
+  innerHeight: 600,
+  localStorage: {
+    getItem: (key) => storage.get(key) ?? null,
+    setItem: (key, value) => storage.set(key, value),
+  },
+  addEventListener: (name, handler) => { windowEvents[name] = handler; },
+};
 global.document = { body: page, createElement: el, querySelectorAll: () => lines };
 global.documentPictureInPicture = {
   requestWindow: async () => {
     requests++;
-    return {
+    activeWindow = {
+      closed: false,
       document: { body: pipBody, createElement: el },
-      addEventListener: (_, f) => { closed = f; },
-      close() { closed(); },
+      addEventListener: (_, f) => { onClose = f; },
+      focus() { focuses++; },
+      close() { this.closed = true; onClose(); },
       setTimeout(f) { timer = f; return ++timerId; },
       clearTimeout() { timer = null; },
     };
+    return activeWindow;
   },
 };
 global.MutationObserver = class {
@@ -34,10 +55,53 @@ global.MutationObserver = class {
 
 require('./content.js');
 const button = page.children[0];
-button.onclick().then(async () => {
+const click = () => button.onclick({ detail: 1, stopPropagation() {} });
+const pointer = (clientX, clientY) => ({
+  pointerId: 1,
+  isPrimary: true,
+  button: 0,
+  clientX,
+  clientY,
+  stopPropagation() {},
+});
+
+async function test() {
+  // Dragging moves the button, saves its location, and never opens PiP.
+  button.onpointerdown(pointer(650, 550));
+  windowEvents.pointermove(pointer(210, 160));
+  windowEvents.pointerup(pointer(210, 160));
+  assert.strictEqual(button.style.left, '200px');
+  assert.strictEqual(button.style.top, '150px');
+  assert.deepStrictEqual(JSON.parse([...storage.values()][0]), { left: 200, top: 150 });
+  await click();
+  assert.strictEqual(requests, 0);
+
+  // Dragging outside the viewport and resizing must keep the button accessible.
+  button.onpointerdown(pointer(220, 170));
+  windowEvents.pointermove(pointer(1000, 1000));
+  windowEvents.pointerup(pointer(1000, 1000));
+  assert.strictEqual(button.style.left, '656px');
+  assert.strictEqual(button.style.top, '556px');
+  window.innerWidth = 600;
+  window.innerHeight = 400;
+  windowEvents.resize();
+  assert.strictEqual(button.style.left, '456px');
+  assert.strictEqual(button.style.top, '356px');
+  button.onpointerdown(pointer(470, 365));
+  windowEvents.pointerup(pointer(470, 365));
+
+  // Repeated clicks during opening should create just one window.
+  await Promise.all([click(), click()]);
   const text = pipBody.children[0];
-  assert.strictEqual(button.attributes['aria-pressed'], 'true');
+  assert.strictEqual(requests, 1);
+  assert.strictEqual(button.title, 'מעבר לחלון הכתוביות');
   assert.strictEqual(text.textContent, 'שלום\nworld');
+
+  // A second click after opening should focus the window and keep it open.
+  await click();
+  assert.strictEqual(focuses, 1);
+  assert.strictEqual(activeWindow.closed, false);
+  assert.strictEqual(requests, 1);
 
   const writes = text.writes;
   notify();
@@ -61,19 +125,21 @@ button.onclick().then(async () => {
   expire();
   assert.strictEqual(text.textContent, '');
 
-  // The same fixed button closes the window and cleans up pending updates.
+  // Closing the window itself cleans up pending updates.
   lines = [{ textContent: 'caption' }];
   notify();
   lines = [];
   notify();
   assert(timer);
-  await button.onclick();
+  activeWindow.close();
   assert(off);
   assert.strictEqual(timer, null);
-  assert.strictEqual(button.attributes['aria-pressed'], 'false');
+  assert.strictEqual(button.title, 'פתיחת חלון כתוביות צף');
   assert.strictEqual(requests, 1);
 
-  await button.onclick();
+  await click();
   assert.strictEqual(requests, 2);
   console.log('ok');
-});
+}
+
+test();

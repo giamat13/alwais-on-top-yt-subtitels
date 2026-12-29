@@ -3,7 +3,6 @@ button.type = 'button';
 button.dir = 'rtl';
 button.textContent = 'כתוביות צפות';
 button.title = 'פתיחת חלון כתוביות צף';
-button.setAttribute('aria-pressed', 'false');
 button.style.cssText = `
   position: fixed;
   bottom: 16px;
@@ -21,22 +20,107 @@ button.style.cssText = `
   font: 600 14px/1 Arial, sans-serif;
   text-align: center;
   white-space: nowrap;
-  cursor: pointer;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
 `;
 document.body.append(button);
+
+const positionKey = 'floating-yt-subtitles.button-position';
+let drag = null;
+let suppressClick = false;
+
+function moveButton(left, top) {
+  const maxLeft = Math.max(0, window.innerWidth - button.offsetWidth);
+  const maxTop = Math.max(0, window.innerHeight - button.offsetHeight);
+  button.style.left = `${Math.max(0, Math.min(left, maxLeft))}px`;
+  button.style.top = `${Math.max(0, Math.min(top, maxTop))}px`;
+  button.style.right = 'auto';
+  button.style.bottom = 'auto';
+}
+
+try {
+  const position = JSON.parse(window.localStorage.getItem(positionKey));
+  if (position && Number.isFinite(position.left) && Number.isFinite(position.top)) {
+    moveButton(position.left, position.top);
+  }
+} catch {
+  // The button still works when storage is unavailable.
+}
+
+button.onpointerdown = (event) => {
+  if (!event.isPrimary || event.button !== 0) return;
+  event.stopPropagation();
+  suppressClick = false;
+  const bounds = button.getBoundingClientRect();
+  drag = {
+    pointerId: event.pointerId,
+    startX: event.clientX,
+    startY: event.clientY,
+    left: bounds.left,
+    top: bounds.top,
+    moved: false,
+  };
+};
+
+button.ondblclick = (event) => {
+  event.stopPropagation();
+  event.preventDefault();
+};
+
+window.addEventListener('pointermove', (event) => {
+  if (!drag || drag.pointerId !== event.pointerId) return;
+  const dx = event.clientX - drag.startX;
+  const dy = event.clientY - drag.startY;
+  if (!drag.moved && Math.hypot(dx, dy) < 5) return;
+
+  event.stopPropagation();
+  if (!drag.moved) button.setPointerCapture(event.pointerId);
+  drag.moved = true;
+  suppressClick = true;
+  button.style.cursor = 'grabbing';
+  moveButton(drag.left + dx, drag.top + dy);
+}, true);
+
+function finishDrag(event) {
+  if (!drag || drag.pointerId !== event.pointerId) return;
+  if (drag.moved) {
+    event.stopPropagation();
+    try {
+      const { left, top } = button.getBoundingClientRect();
+      window.localStorage.setItem(positionKey, JSON.stringify({ left, top }));
+    } catch {
+      // Dragging does not depend on storage.
+    }
+  }
+  drag = null;
+  button.style.cursor = 'grab';
+}
+
+window.addEventListener('pointerup', finishDrag, true);
+window.addEventListener('pointercancel', finishDrag, true);
+window.addEventListener('resize', () => {
+  if (!button.style.left) return;
+  const { left, top } = button.getBoundingClientRect();
+  moveButton(left, top);
+});
 
 let pipWindow = null;
 
 function setButtonActive(active) {
-  button.setAttribute('aria-pressed', String(active));
-  button.title = active ? 'סגירת חלון הכתוביות' : 'פתיחת חלון כתוביות צף';
+  button.title = active ? 'מעבר לחלון הכתוביות' : 'פתיחת חלון כתוביות צף';
   button.style.borderColor = active ? '#ff6969' : '#565656';
   button.style.backgroundColor = active ? '#402629' : '#212121';
 }
 
-button.onclick = async () => {
+button.onclick = async (event) => {
+  event.stopPropagation();
+  if (suppressClick && event.detail !== 0) {
+    suppressClick = false;
+    return;
+  }
   if (pipWindow && !pipWindow.closed) {
-    pipWindow.close();
+    pipWindow.focus();
     return;
   }
   if (button.disabled) return;
@@ -52,6 +136,7 @@ button.onclick = async () => {
     button.disabled = false;
   }
 
+  if (pip.closed) return;
   pipWindow = pip;
   setButtonActive(true);
   pip.document.title = 'כתוביות צפות';
