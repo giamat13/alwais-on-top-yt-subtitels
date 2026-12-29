@@ -1,56 +1,43 @@
 // node test.js
 const assert = require('assert');
-const el = () => ({
-  style: {},
-  children: [],
-  offsetWidth: 144,
-  offsetHeight: 44,
-  writes: 0,
-  append(c) { this.children.push(c); },
-  getBoundingClientRect() {
-    return {
-      left: parseFloat(this.style.left ?? '640'),
-      top: parseFloat(this.style.top ?? '540'),
-    };
-  },
-  contains(target) { return target === this; },
-  setPointerCapture() {},
-  set textContent(value) { this.value = value; this.writes++; },
-  get textContent() { return this.value; },
-});
+const el = () => ({ style: {}, children: [], append(c) { this.children.push(c); } });
 const page = el(), pipBody = el();
-let lines = [{ textContent: 'שלום' }, { textContent: 'world' }], notify, onClose, off;
-let timer = null, timerId = 0, requests = 0, focuses = 0, activeWindow;
-let failNext = false;
-const storage = new Map();
-const windowEvents = {};
-global.window = {
-  innerWidth: 800,
-  innerHeight: 600,
-  localStorage: {
-    getItem: (key) => storage.get(key) ?? null,
-    setItem: (key, value) => storage.set(key, value),
+let lines = [{ textContent: 'שלום' }, { textContent: 'world' }], notify, closed, off;
+let click, badge, title;
+let requests = 0;
+let focuses = 0;
+const tab = { id: 12, url: 'https://www.youtube.com/watch?v=test' };
+global.location = new URL(tab.url);
+global.chrome = {
+  action: {
+    onClicked: { addListener(handler) { click = handler; } },
+    setBadgeText(options) { badge = options.text; },
+    setTitle(options) { title = options.title; },
   },
-  addEventListener: (name, handler) => { windowEvents[name] = handler; },
+  scripting: {
+    async executeScript({ target, func }) {
+      assert.strictEqual(target.tabId, tab.id);
+      return [{ result: await func() }];
+    },
+  },
+  runtime: { getManifest: () => require('./manifest.json') },
 };
 global.document = { body: page, createElement: el, querySelectorAll: () => lines };
 global.documentPictureInPicture = {
-  requestWindow: async () => {
+  async requestWindow() {
     requests++;
-    if (failNext) {
-      failNext = false;
-      throw new DOMException('Document PiP requires user activation', 'NotAllowedError');
-    }
-    activeWindow = {
-      closed: false,
+    this.window = {
       document: { body: pipBody, createElement: el },
-      addEventListener: (_, f) => { onClose = f; },
       focus() { focuses++; },
-      close() { this.closed = true; onClose(); },
-      setTimeout(f) { timer = f; return ++timerId; },
-      clearTimeout() { timer = null; },
+      addEventListener(name, handler) {
+        assert.strictEqual(name, 'pagehide');
+        closed = () => {
+          this.closed = true;
+          handler();
+        };
+      },
     };
-    return activeWindow;
+    return this.window;
   },
 };
 global.MutationObserver = class {
@@ -59,112 +46,33 @@ global.MutationObserver = class {
   disconnect() { off = true; }
 };
 
-require('./content.js');
-const button = page.children[0];
-const click = () => button.onclick({ detail: 1, stopPropagation() {} });
-const pointer = (clientX, clientY, type = 'pointermove') => ({
-  pointerId: 1,
-  isPrimary: true,
-  button: 0,
-  type,
-  target: button,
-  clientX,
-  clientY,
-  stopPropagation() {},
-});
+const manifest = chrome.runtime.getManifest();
+assert(!manifest.content_scripts);
+require('./' + manifest.background.service_worker);
 
 async function test() {
-  // Dragging moves the button, saves its location, and never opens PiP.
-  button.onpointerdown(pointer(650, 550));
-  windowEvents.pointermove(pointer(210, 160));
-  windowEvents.pointerup(pointer(210, 160));
-  assert.strictEqual(button.style.left, '200px');
-  assert.strictEqual(button.style.top, '150px');
-  assert.deepStrictEqual(JSON.parse([...storage.values()][0]), { left: 200, top: 150 });
-  await click();
+  await click({ id: 9, url: 'https://example.org/' });
   assert.strictEqual(requests, 0);
-
-  // Dragging outside the viewport and resizing must keep the button accessible.
-  button.onpointerdown(pointer(220, 170));
-  windowEvents.pointermove(pointer(1000, 1000));
-  windowEvents.pointerup(pointer(1000, 1000));
-  assert.strictEqual(button.style.left, '656px');
-  assert.strictEqual(button.style.top, '556px');
-  window.innerWidth = 600;
-  window.innerHeight = 400;
-  windowEvents.resize();
-  assert.strictEqual(button.style.left, '456px');
-  assert.strictEqual(button.style.top, '356px');
-  button.onpointerdown(pointer(470, 365));
-  const opening = windowEvents.pointerup(pointer(470, 365, 'pointerup'));
-
-  // The trusted pointer release opens PiP before click. Repeated clicks during
-  // opening should still create just one window.
-  await Promise.all([opening, click(), click()]);
+  assert.strictEqual(badge, '!');
+  await Promise.all([click(tab), click(tab)]);
+  assert.strictEqual(page.children.length, 0);
+  assert.strictEqual(requests, 1);
+  assert.strictEqual(badge, '');
+  assert.strictEqual(title, manifest.action.default_title);
   const text = pipBody.children[0];
-  assert.strictEqual(requests, 1);
-  assert.strictEqual(button.title, 'מעבר לחלון הכתוביות');
+  assert.strictEqual(text.dir, 'auto');
+  assert.match(text.style.cssText, /scrollbar-width: none/);
   assert.strictEqual(text.textContent, 'שלום\nworld');
-
-  // A second click after opening should focus the window and keep it open.
-  await click();
+  await click(tab);
   assert.strictEqual(focuses, 1);
-  assert.strictEqual(activeWindow.closed, false);
   assert.strictEqual(requests, 1);
-
-  const writes = text.writes;
-  notify();
-  assert.strictEqual(text.writes, writes);
-
-  // A short gap between captions should not flash an empty window.
   lines = [];
   notify();
-  assert.strictEqual(text.textContent, 'שלום\nworld');
-  assert(timer);
-  lines = [{ textContent: 'next caption' }];
-  notify();
-  assert.strictEqual(text.textContent, 'next caption');
-  assert.strictEqual(timer, null);
-
-  // A sustained gap should clear the caption.
-  lines = [];
-  notify();
-  const expire = timer;
-  timer = null;
-  expire();
   assert.strictEqual(text.textContent, '');
-
-  // Closing the window itself cleans up pending updates.
-  lines = [{ textContent: 'caption' }];
-  notify();
-  lines = [];
-  notify();
-  assert(timer);
-  activeWindow.close();
+  closed();
   assert(off);
-  assert.strictEqual(timer, null);
-  assert.strictEqual(button.title, 'פתיחת חלון כתוביות צף');
-  assert.strictEqual(requests, 1);
-
-  await click();
+  await click(tab);
   assert.strictEqual(requests, 2);
-
-  // A rejected browser request should show the real error and allow another try.
-  activeWindow.close();
-  failNext = true;
-  const warn = console.warn;
-  let warning;
-  console.warn = (message) => { warning = message; };
-  try {
-    await click();
-  } finally {
-    console.warn = warn;
-  }
-  assert.match(warning, /NotAllowedError: Document PiP requires user activation/);
-  assert.match(button.title, /NotAllowedError/);
-  await click();
-  assert.strictEqual(button.textContent, 'כתוביות צפות');
-  assert.strictEqual(activeWindow.closed, false);
   console.log('ok');
 }
 

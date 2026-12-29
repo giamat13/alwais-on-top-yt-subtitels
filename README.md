@@ -9,7 +9,8 @@ A small Chrome extension that shows the current YouTube subtitles in a floating 
 1. Download the ZIP from the website and extract its contents, or use this repository folder.
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and choose the extracted folder.
-4. Reload YouTube, turn on captions (CC) and click **כתוביות צפות**. Drag the button to move it. Close the floating window using its X button.
+4. Open Chrome’s Extensions menu and pin **YouTube Subtitles Always On Top** to the toolbar.
+5. With a YouTube video active, turn on captions (CC) and click the extension’s toolbar icon. Click again to focus the floating window. Close it with its X button.
 
 ## Test
 
