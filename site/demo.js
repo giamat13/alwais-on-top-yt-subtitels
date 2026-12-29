@@ -60,6 +60,7 @@ const timeline = document.getElementById('demo-timeline');
 const caption = document.getElementById('demo-caption');
 const playButton = document.getElementById('demo-play');
 const timeLabel = document.getElementById('demo-time');
+const cues = [...document.querySelectorAll('.caption-cues button')];
 const captions = [
   'אפשר לעבוד בחלון אחר,\nוהכתוביות נשארות ממש כאן.',
   'גם כאן אפשר להמשיך לקרוא\nבאותו מקום ובאותו גודל.',
@@ -77,6 +78,11 @@ function renderTimeline() {
   if (currentCaption !== index) {
     caption.textContent = captions[index];
     currentCaption = index;
+    cues.forEach((cue, cueIndex) => {
+      const active = cueIndex === index;
+      cue.classList.toggle('active', active);
+      cue.setAttribute('aria-pressed', String(active));
+    });
   }
   timeline.value = elapsed;
   timeLabel.textContent = `0:${String(Math.floor(elapsed)).padStart(2, '0')} / 0:12`;
@@ -113,11 +119,16 @@ playButton.addEventListener('click', () => {
   frame = requestAnimationFrame(playFrame);
 });
 
-timeline.addEventListener('input', () => {
-  elapsed = Number(timeline.value);
+function seek(time) {
+  elapsed = time;
   previousTime = performance.now();
   preview.hidden = false;
   renderTimeline();
+}
+
+timeline.addEventListener('input', () => seek(Number(timeline.value)));
+cues.forEach((cue) => {
+  cue.addEventListener('click', () => seek(Number(cue.dataset.time)));
 });
 
 document.getElementById('demo-close').addEventListener('click', () => {

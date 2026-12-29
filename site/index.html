@@ -12,7 +12,7 @@
 <body>
   <header class="site-header container">
     <a class="brand" href="#top" dir="ltr" aria-label="Floating YT Subtitles">
-      <span class="brand-icon" aria-hidden="true"><span></span><span></span></span>
+      <span class="brand-icon" aria-hidden="true">CC</span>
       <span>Floating <strong>YT Subtitles</strong></span>
     </a>
     <nav aria-label="ניווט ראשי">
@@ -25,31 +25,28 @@
   <main id="top">
     <section class="hero container" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <p class="kicker"><span class="status-dot"></span> תוסף חינמי ל-Chrome</p>
-        <h1 id="hero-title">הכתוביות איתך,<br><span>בכל חלון.</span></h1>
-        <p class="hero-description">המשיכו לקרוא את הכתוביות של YouTube בזמן שאתם עובדים, לומדים או עוברים בין חלונות. חלון קטן, קריא ויציב שנשאר תמיד מעל הכול.</p>
+        <h1 id="hero-title">כתוביות מיוטיוב<br><span>מעל כל חלון.</span></h1>
+        <p class="hero-description">חלון כתוביות צף שנשאר על המסך כשאתם עוברים מ-YouTube למסמך, לדפדפן אחר או לכל אפליקציה אחרת.</p>
         <div class="hero-actions">
           <a class="button primary" href="floating-yt-subtitles.zip" download><span class="download-icon" aria-hidden="true">↓</span> הורדת התוסף</a>
           <a class="button secondary" href="#install">איך מתקינים?</a>
         </div>
-        <p class="download-note">קובץ ZIP להתקנה ידנית · Chrome למחשב</p>
+        <p class="download-note">חינם · קובץ ZIP להתקנה ב-Chrome למחשב</p>
       </div>
 
       <div class="demo-card">
         <div class="demo-header">
-          <span>הדגמה אינטראקטיבית</span>
-          <span class="demo-badge"><span class="status-dot"></span> חלון צף</span>
+          <span>נסו את התוסף</span>
         </div>
         <div class="demo-stage" id="demo-stage">
           <div class="workspace" aria-hidden="true">
-            <div class="workspace-bar" dir="ltr"><span></span><span></span><span></span><div class="workspace-tab">My workspace</div></div>
-            <div class="workspace-content" dir="ltr">
-              <div class="workspace-side"><span></span><span></span><span></span><span></span></div>
+            <div class="workspace-bar"><span class="workspace-tab">הערות / מסמך חדש</span><span class="workspace-saved">נשמר ✓</span></div>
+            <div class="workspace-content">
               <div class="workspace-document">
-                <div class="doc-heading"></div>
-                <div class="doc-line"></div><div class="doc-line medium"></div><div class="doc-line short"></div>
-                <div class="doc-block"><div class="doc-line"></div><div class="doc-line medium"></div><div class="doc-line short"></div></div>
-                <div class="doc-line"></div><div class="doc-line medium"></div>
+                <p class="doc-date">הערות מהסרטון</p>
+                <h2 class="doc-heading">סיכום השיעור</h2>
+                <p>לעבור על הדוגמאות ולכתוב את הרעיונות העיקריים.</p>
+                <ul><li>לסכם את החלק הראשון</li><li>לשמור נקודות להמשך</li><li>לתרגל את מה שלמדתי</li></ul>
               </div>
             </div>
           </div>
@@ -64,6 +61,12 @@
           <div class="timeline" dir="ltr">
             <label class="timeline-label" for="demo-timeline"><span>CC <span class="timeline-live"></span></span><span id="demo-time">0:00 / 0:12</span></label>
             <input id="demo-timeline" type="range" min="0" max="12" step="0.1" value="0" aria-label="ציר זמן של הדגמת הכתוביות">
+            <div class="caption-cues" aria-label="מקטעי כתוביות">
+              <button type="button" data-time="0" class="active" dir="rtl" aria-pressed="true">חלון אחר</button>
+              <button type="button" data-time="3" dir="rtl" aria-pressed="false">טקסט קבוע</button>
+              <button type="button" data-time="6" dir="rtl" aria-pressed="false">בזמן אמת</button>
+              <button type="button" data-time="9" dir="rtl" aria-pressed="false">גרירה</button>
+            </div>
           </div>
         </div>
         <p class="demo-hint" id="demo-help">נגנו את הדוגמה, הזיזו את ציר הזמן וגררו את הכפתור למקום שנוח לכם.</p>
@@ -71,26 +74,22 @@
     </section>
 
     <section class="features container" id="features" aria-labelledby="features-title">
-      <h2 id="features-title">כל מה שצריך לכתוביות נוחות</h2>
+      <h2 id="features-title">התכונות</h2>
       <div class="feature-grid">
         <article class="feature-card">
-          <span class="feature-icon icon-pin" aria-hidden="true"></span>
           <h3>תמיד מעל החלונות</h3>
           <p>חלון הכתוביות נשאר גלוי כשעוברים בין אפליקציות ובין כרטיסיות.</p>
         </article>
         <article class="feature-card">
-          <span class="feature-icon icon-lines" aria-hidden="true"></span>
           <h3>תצוגה יציבה</h3>
           <p>גודל גופן קבוע, יישור לפי השפה ומעברים חלקים בין הכתוביות, בלי פס גלילה נראה.</p>
         </article>
         <article class="feature-card">
-          <span class="feature-icon icon-drag" aria-hidden="true">✥</span>
-          <h3>הכפתור במקום שלכם</h3>
+          <h3>כפתור נייד</h3>
           <p>גררו את כפתור הכתוביות לכל מקום במסך. המיקום נשמר גם לאחר רענון YouTube.</p>
         </article>
         <article class="feature-card">
-          <span class="feature-icon icon-closed" aria-hidden="true"></span>
-          <h3>פתיחה אמינה</h3>
+          <h3>פתיחה וסגירה</h3>
           <p>לחיצות חוזרות על הכפתור משאירות את החלון פתוח. כדי לסגור, לחצו על X בחלון עצמו.</p>
         </article>
       </div>
@@ -99,8 +98,8 @@
     <section class="install-section" id="install" aria-labelledby="install-title">
       <div class="container install-layout">
         <div class="install-intro">
-          <h2 id="install-title">מוכנים להתחיל?</h2>
-          <p>ההתקנה אורכת כמה רגעים. לאחר מכן הכפתור יופיע בדפי YouTube.</p>
+          <h2 id="install-title">התקנה ב-Chrome</h2>
+          <p>לאחר ההתקנה יופיע הכפתור בדפי YouTube.</p>
           <a class="button primary" href="floating-yt-subtitles.zip" download><span class="download-icon" aria-hidden="true">↓</span> הורדת ZIP</a>
         </div>
         <ol class="steps">
@@ -113,8 +112,7 @@
     </section>
   </main>
   <footer class="container site-footer">
-    <a class="brand footer-brand" href="#top" dir="ltr"><span class="brand-icon" aria-hidden="true"><span></span><span></span></span><span>Floating <strong>YT Subtitles</strong></span></a>
-    <p>פרויקט חינמי · נבנה עבור Chrome</p>
+    <a class="brand footer-brand" href="#top" dir="ltr"><span class="brand-icon" aria-hidden="true">CC</span><span>Floating <strong>YT Subtitles</strong></span></a>
     <a href="https://github.com/giamat13/floating-yt-subtitels">קוד המקור ב-GitHub <span aria-hidden="true">↗</span></a>
   </footer>
 </body>
