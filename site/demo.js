@@ -61,6 +61,7 @@ const caption = document.getElementById('demo-caption');
 const playButton = document.getElementById('demo-play');
 const timeLabel = document.getElementById('demo-time');
 const cues = [...document.querySelectorAll('.caption-cues button')];
+const sourceProgress = document.querySelector('.source-progress span');
 const captions = [
   'אפשר לעבוד בחלון אחר,\nוהכתוביות נשארות ממש כאן.',
   'גם כאן אפשר להמשיך לקרוא\nבאותו מקום ובאותו גודל.',
@@ -85,6 +86,7 @@ function renderTimeline() {
     });
   }
   timeline.value = elapsed;
+  sourceProgress.style.width = `${elapsed / duration * 100}%`;
   timeLabel.textContent = `0:${String(Math.floor(elapsed)).padStart(2, '0')} / 0:12`;
 }
 

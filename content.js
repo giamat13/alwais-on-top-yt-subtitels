@@ -84,7 +84,8 @@ window.addEventListener('pointermove', (event) => {
 
 function finishDrag(event) {
   if (!drag || drag.pointerId !== event.pointerId) return;
-  if (drag.moved) {
+  const moved = drag.moved;
+  if (moved) {
     event.stopPropagation();
     try {
       const { left, top } = button.getBoundingClientRect();
@@ -95,6 +96,14 @@ function finishDrag(event) {
   }
   drag = null;
   button.style.cursor = 'grab';
+
+  if (!moved && event.type === 'pointerup' && button.contains(event.target)) {
+    // Open on the trusted pointer release, before the page can handle the click
+    // and consume the transient activation required by Document Picture-in-Picture.
+    event.stopPropagation();
+    suppressClick = true;
+    return openSubtitles();
+  }
 }
 
 window.addEventListener('pointerup', finishDrag, true);
@@ -106,37 +115,58 @@ window.addEventListener('resize', () => {
 });
 
 let pipWindow = null;
+let opening = false;
 
 function setButtonActive(active) {
+  button.textContent = 'כתוביות צפות';
   button.title = active ? 'מעבר לחלון הכתוביות' : 'פתיחת חלון כתוביות צף';
   button.style.borderColor = active ? '#ff6969' : '#565656';
   button.style.backgroundColor = active ? '#402629' : '#212121';
 }
 
-button.onclick = async (event) => {
+function showOpeningError(error) {
+  const reason = `${error.name || 'Error'}: ${error.message || String(error)}`;
+  button.textContent = 'נסו שוב לפתוח';
+  button.title = `פתיחת הכתוביות נכשלה. ${reason}`;
+  button.style.borderColor = '#ff6969';
+  console.warn(`Unable to open floating subtitles: ${reason}`);
+}
+
+button.onclick = (event) => {
   event.stopPropagation();
   if (suppressClick && event.detail !== 0) {
     suppressClick = false;
     return;
   }
+  return openSubtitles();
+};
+
+async function openSubtitles() {
   if (pipWindow && !pipWindow.closed) {
     pipWindow.focus();
     return;
   }
-  if (button.disabled) return;
+  if (opening) return;
 
-  button.disabled = true;
+  opening = true;
   let pip;
   try {
-    pip = await documentPictureInPicture.requestWindow({ width: 720, height: 176 });
+    pip = await documentPictureInPicture.requestWindow({
+      width: 720,
+      height: 176,
+      disallowReturnToOpener: true,
+    });
   } catch (error) {
-    console.warn('Unable to open floating subtitles:', error);
+    showOpeningError(error);
     return;
   } finally {
-    button.disabled = false;
+    opening = false;
   }
 
-  if (pip.closed) return;
+  if (pip.closed) {
+    showOpeningError(new Error('Chrome closed the window before it could be initialized'));
+    return;
+  }
   pipWindow = pip;
   setButtonActive(true);
   pip.document.title = 'כתוביות צפות';
@@ -212,4 +242,4 @@ button.onclick = async (event) => {
     }
   });
   update();
-};
+}

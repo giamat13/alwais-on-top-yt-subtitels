@@ -13,6 +13,7 @@ const el = () => ({
       top: parseFloat(this.style.top ?? '540'),
     };
   },
+  contains(target) { return target === this; },
   setPointerCapture() {},
   set textContent(value) { this.value = value; this.writes++; },
   get textContent() { return this.value; },
@@ -20,6 +21,7 @@ const el = () => ({
 const page = el(), pipBody = el();
 let lines = [{ textContent: 'שלום' }, { textContent: 'world' }], notify, onClose, off;
 let timer = null, timerId = 0, requests = 0, focuses = 0, activeWindow;
+let failNext = false;
 const storage = new Map();
 const windowEvents = {};
 global.window = {
@@ -35,6 +37,10 @@ global.document = { body: page, createElement: el, querySelectorAll: () => lines
 global.documentPictureInPicture = {
   requestWindow: async () => {
     requests++;
+    if (failNext) {
+      failNext = false;
+      throw new DOMException('Document PiP requires user activation', 'NotAllowedError');
+    }
     activeWindow = {
       closed: false,
       document: { body: pipBody, createElement: el },
@@ -56,10 +62,12 @@ global.MutationObserver = class {
 require('./content.js');
 const button = page.children[0];
 const click = () => button.onclick({ detail: 1, stopPropagation() {} });
-const pointer = (clientX, clientY) => ({
+const pointer = (clientX, clientY, type = 'pointermove') => ({
   pointerId: 1,
   isPrimary: true,
   button: 0,
+  type,
+  target: button,
   clientX,
   clientY,
   stopPropagation() {},
@@ -88,10 +96,11 @@ async function test() {
   assert.strictEqual(button.style.left, '456px');
   assert.strictEqual(button.style.top, '356px');
   button.onpointerdown(pointer(470, 365));
-  windowEvents.pointerup(pointer(470, 365));
+  const opening = windowEvents.pointerup(pointer(470, 365, 'pointerup'));
 
-  // Repeated clicks during opening should create just one window.
-  await Promise.all([click(), click()]);
+  // The trusted pointer release opens PiP before click. Repeated clicks during
+  // opening should still create just one window.
+  await Promise.all([opening, click(), click()]);
   const text = pipBody.children[0];
   assert.strictEqual(requests, 1);
   assert.strictEqual(button.title, 'מעבר לחלון הכתוביות');
@@ -139,6 +148,23 @@ async function test() {
 
   await click();
   assert.strictEqual(requests, 2);
+
+  // A rejected browser request should show the real error and allow another try.
+  activeWindow.close();
+  failNext = true;
+  const warn = console.warn;
+  let warning;
+  console.warn = (message) => { warning = message; };
+  try {
+    await click();
+  } finally {
+    console.warn = warn;
+  }
+  assert.match(warning, /NotAllowedError: Document PiP requires user activation/);
+  assert.match(button.title, /NotAllowedError/);
+  await click();
+  assert.strictEqual(button.textContent, 'כתוביות צפות');
+  assert.strictEqual(activeWindow.closed, false);
   console.log('ok');
 }
 

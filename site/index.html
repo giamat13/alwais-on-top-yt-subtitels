@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="תוסף Chrome חינמי להצגת כתוביות YouTube בחלון צף, מעל כל החלונות.">
-  <meta name="theme-color" content="#111216">
+  <meta name="theme-color" content="#f4f1e8">
   <title>Floating YT Subtitles | כתוביות צפות</title>
   <link rel="stylesheet" href="styles.css">
   <script src="demo.js" defer></script>
@@ -25,20 +25,24 @@
   <main id="top">
     <section class="hero container" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <h1 id="hero-title">כתוביות מיוטיוב<br><span>מעל כל חלון.</span></h1>
-        <p class="hero-description">חלון כתוביות צף שנשאר על המסך כשאתם עוברים מ-YouTube למסמך, לדפדפן אחר או לכל אפליקציה אחרת.</p>
-        <div class="hero-actions">
-          <a class="button primary" href="floating-yt-subtitles.zip" download><span class="download-icon" aria-hidden="true">↓</span> הורדת התוסף</a>
-          <a class="button secondary" href="#install">איך מתקינים?</a>
+        <h1 id="hero-title">כתוביות מיוטיוב,<br><span>מעל כל חלון.</span></h1>
+        <div class="hero-details">
+          <p class="hero-description">חלון כתוביות צף שנשאר על המסך בזמן שאתם עובדים במסמך או באפליקציה אחרת, עם סרטון YouTube ברקע.</p>
+          <div class="hero-actions">
+            <a class="button primary" href="floating-yt-subtitles.zip" download><span class="download-icon" aria-hidden="true">↓</span> הורדת התוסף</a>
+            <a class="button secondary" href="#install">איך מתקינים? ↙</a>
+          </div>
+          <p class="download-note">חינם · קובץ ZIP להתקנה ב-Chrome למחשב</p>
         </div>
-        <p class="download-note">חינם · קובץ ZIP להתקנה ב-Chrome למחשב</p>
       </div>
 
       <div class="demo-card">
-        <div class="demo-header">
-          <span>נסו את התוסף</span>
-        </div>
         <div class="demo-stage" id="demo-stage">
+          <div class="source-window" aria-hidden="true">
+            <div class="source-bar"><span>▶ YouTube</span><span class="source-cc">CC</span></div>
+            <div class="source-content"><div class="source-symbol">▶</div><p>הסרטון ממשיך ברקע</p></div>
+            <div class="source-progress"><span></span></div>
+          </div>
           <div class="workspace" aria-hidden="true">
             <div class="workspace-bar"><span class="workspace-tab">הערות / מסמך חדש</span><span class="workspace-saved">נשמר ✓</span></div>
             <div class="workspace-content">
@@ -56,20 +60,23 @@
           </div>
           <button class="demo-launcher" id="demo-launcher" type="button" aria-describedby="demo-help">כתוביות צפות <span aria-hidden="true">⠿</span></button>
         </div>
-        <div class="demo-controls">
-          <button id="demo-play" class="play-button" type="button" aria-label="ניגון הדגמת כתוביות">▶</button>
-          <div class="timeline" dir="ltr">
-            <label class="timeline-label" for="demo-timeline"><span>CC <span class="timeline-live"></span></span><span id="demo-time">0:00 / 0:12</span></label>
-            <input id="demo-timeline" type="range" min="0" max="12" step="0.1" value="0" aria-label="ציר זמן של הדגמת הכתוביות">
-            <div class="caption-cues" aria-label="מקטעי כתוביות">
-              <button type="button" data-time="0" class="active" dir="rtl" aria-pressed="true">חלון אחר</button>
-              <button type="button" data-time="3" dir="rtl" aria-pressed="false">טקסט קבוע</button>
-              <button type="button" data-time="6" dir="rtl" aria-pressed="false">בזמן אמת</button>
-              <button type="button" data-time="9" dir="rtl" aria-pressed="false">גרירה</button>
+        <div class="demo-panel">
+          <div class="demo-header"><h2>נסו בעצמכם</h2><span class="demo-mode">הדגמה</span></div>
+          <p class="demo-hint" id="demo-help">נגנו את הכתוביות או בחרו מקטע. אפשר לגרור את הכפתור בתוך שולחן העבודה.</p>
+          <div class="demo-controls">
+            <button id="demo-play" class="play-button" type="button" aria-label="ניגון הדגמת כתוביות">▶</button>
+            <div class="timeline" dir="ltr">
+              <label class="timeline-label" for="demo-timeline"><span>CC <span class="timeline-live"></span></span><span id="demo-time">0:00 / 0:12</span></label>
+              <input id="demo-timeline" type="range" min="0" max="12" step="0.1" value="0" aria-label="ציר זמן של הדגמת הכתוביות">
             </div>
           </div>
+          <div class="caption-cues" aria-label="מקטעי כתוביות">
+            <button type="button" data-time="0" class="active" aria-pressed="true"><span class="cue-time">00:00</span><span>חלון אחר</span></button>
+            <button type="button" data-time="3" aria-pressed="false"><span class="cue-time">00:03</span><span>טקסט קבוע</span></button>
+            <button type="button" data-time="6" aria-pressed="false"><span class="cue-time">00:06</span><span>בזמן אמת</span></button>
+            <button type="button" data-time="9" aria-pressed="false"><span class="cue-time">00:09</span><span>גרירה</span></button>
+          </div>
         </div>
-        <p class="demo-hint" id="demo-help">נגנו את הדוגמה, הזיזו את ציר הזמן וגררו את הכפתור למקום שנוח לכם.</p>
       </div>
     </section>
 
